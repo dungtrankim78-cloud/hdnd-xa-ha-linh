@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/sync-calendar.yml'
       - 'scripts/sync_calendar.py'
+      - 'calendar.js'
       - 'index.html'
       - 'ky-nang-nghiep-vu/**'
 permissions:
@@ -45,11 +46,22 @@ jobs:
             git pull --rebase origin main
             git push
           fi
-      - name: Prepare public site
+      - name: Prepare public site and report calendar source status
+        env:
+          SYNC_OUTCOME: ${{ steps.sync.outcome }}
         run: |
           mkdir _site
           git archive HEAD | tar -x -C _site
           rm -rf _site/.github _site/scripts
+          if [ "$SYNC_OUTCOME" = success ]; then
+            available=true
+            echo 'Calendar source refreshed successfully.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            available=false
+            echo '::warning title=Calendar source unavailable::No new calendar data. The last successful copy is available for archive only.'
+            echo 'Calendar source unavailable. Publishing the site with the saved calendar marked as archive only.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          printf '{"sourceAvailable":%s}\n' "$available" > _site/calendar-status.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
