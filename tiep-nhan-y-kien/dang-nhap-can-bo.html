@@ -28,8 +28,12 @@ small,.muted{color:#64748b}nav{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0
 <section class="panel"><div class="toolbar"><div><h2>Trang làm việc</h2><div id="who" class="info"></div></div>
 <div class="row"><button class="secondary" id="reload">Tải dữ liệu mới</button><button class="secondary" id="logout">Đăng xuất</button></div></div>
 <p class="muted">Dữ liệu thống kê được tổng hợp từ hồ sơ lưu trên Supabase theo quyền đăng nhập, không phải dữ liệu mẫu.</p></section>
+<h2>Dashboard theo dõi kiến nghị</h2>
 <div class="cols" id="stats"></div>
-<nav><button data-panel="records" class="active">Danh sách kiến nghị</button><button data-panel="summary">Thống kê tổng hợp</button><button data-panel="add">Tiếp nhận trực tiếp</button></nav>
+<section id="summary" class="panel"><div class="toolbar"><h2>THỐNG KÊ TỔNG HỢP – GIÁM SÁT KIẾN NGHỊ CỬ TRI</h2><span class="muted" id="statstime">Đang tải dữ liệu...</span></div><h2>Thống kê, phục vụ giám sát HĐND</h2><div class="grid2">
+<div><h3>Theo lĩnh vực</h3><div id="byfield"></div></div><div><h3>Theo trạng thái giải quyết</h3><div id="bystatus"></div></div>
+<div><h3>Theo địa bàn</h3><div id="byarea"></div></div><div><h3>Theo đơn vị xử lý</h3><div id="byunit"></div></div></div></section>
+<nav><button data-panel="records" class="active">Danh sách kiến nghị</button><button data-panel="add">Tiếp nhận trực tiếp</button></nav>
 <section id="records" class="panel"><div class="toolbar"><h2>Danh sách kiến nghị và xử lý</h2><button id="export" class="secondary">Xuất bảng CSV</button></div>
 <div class="row"><div><label>Tìm nội dung / mã / địa bàn</label><input id="search" placeholder="Nhập để lọc"></div>
 <div><label>Lĩnh vực</label><select id="fieldfilter"><option value="">Tất cả lĩnh vực</option></select></div>
@@ -42,9 +46,6 @@ small,.muted{color:#64748b}nav{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0
 <label>Đơn vị được giao xử lý</label><input id="editunit" maxlength="160">
 <label>Kết quả / nội dung trả lời</label><textarea id="editreply" maxlength="4000"></textarea>
 <p class="row"><button id="save" type="submit">Lưu cập nhật</button><button id="completeupdate" type="button" style="background:#147d4b">✓ Hoàn thành cập nhật</button><button class="secondary" type="button" id="closeedit">Đóng</button></p></form><p class="muted" id="updatesuccess" role="status"></p><p class="error" id="editerror"></p></section>
-<section id="summary" class="panel" hidden><h2>Thống kê, phục vụ giám sát HĐND</h2><div class="grid2">
-<div><h3>Theo lĩnh vực</h3><div id="byfield"></div></div><div><h3>Theo trạng thái giải quyết</h3><div id="bystatus"></div></div>
-<div><h3>Theo địa bàn</h3><div id="byarea"></div></div><div><h3>Theo đơn vị xử lý</h3><div id="byunit"></div></div></div></section>
 <section id="add" class="panel" hidden><h2>Tiếp nhận kiến nghị tại cơ quan</h2><p>Hồ sơ nhập tại đây cũng được lưu trực tiếp vào Supabase.</p>
 <form id="addform"><label>Thôn / địa bàn</label><input id="newarea" required minlength="2" maxlength="120">
 <label>Lĩnh vực</label><select id="newfield"></select><label>Nội dung</label><textarea id="newdetail" required minlength="10" maxlength="4000"></textarea>
@@ -65,7 +66,7 @@ opt($('newfield'),fields);opt($('editstatus'),states);opt($('fieldfilter'),field
 const canEdit=()=>['admin','van_phong'].includes(role?.role);
 function changeTab(id){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.panel===id));
- for(const x of ['records','summary','add'])$(x).hidden=x!==id;
+ for(const x of ['records','add'])$(x).hidden=x!==id;
  $('edit').hidden=true;
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>changeTab(b.dataset.panel));
@@ -104,12 +105,13 @@ async function load(){
    if(error)throw error;all.push(...(data||[]));if(!data||data.length<PAGE)break;from+=PAGE;
    if(from>20000)throw new Error('Số lượng hồ sơ lớn, cần xuất báo cáo phân trang.');
   }
-  records=all;render();$('globalerror').textContent='';
+  records=all;render();$('statstime').textContent='Cập nhật lúc '+new Date().toLocaleString('vi-VN');$('globalerror').textContent='';
  }catch(e){$('globalerror').textContent='Không đọc được hồ sơ từ Supabase: '+e.message}
 }
 const displayed=()=>records.filter(r=>(!$('fieldfilter').value||r.category===$('fieldfilter').value)&&(!$('statusfilter').value||r.status===$('statusfilter').value)&&(!$('search').value.trim()||[r.id,r.area,r.category,r.details,r.assigned_unit].join(' ').toLowerCase().includes($('search').value.trim().toLowerCase())));
 function render(){
- const nums=[['Tổng kiến nghị',records.length],['Mới tiếp nhận',records.filter(x=>x.status==='Mới tiếp nhận').length],['Đang xử lý',records.filter(x=>['Đang xử lý','Đã chuyển xử lý'].includes(x.status)).length],['Đã giải quyết',records.filter(x=>x.status==='Đã giải quyết').length],['Quá hạn',records.filter(x=>x.status==='Quá hạn'||(x.due_on&&x.due_on<new Date().toISOString().slice(0,10)&&x.status!=='Đã giải quyết')).length]];
+ const complete=records.filter(x=>x.status==='Đã giải quyết').length;
+ const nums=[['Tổng kiến nghị',records.length],['Mới tiếp nhận',records.filter(x=>x.status==='Mới tiếp nhận').length],['Đang xử lý',records.filter(x=>['Đang xử lý','Đã chuyển xử lý'].includes(x.status)).length],['Đã giải quyết',complete],['Tỷ lệ giải quyết',records.length?(complete/records.length*100).toFixed(1)+'%':'0%'],['Quá hạn',records.filter(x=>x.status==='Quá hạn'||(x.due_on&&x.due_on<new Date().toISOString().slice(0,10)&&x.status!=='Đã giải quyết')).length]];
  $('stats').replaceChildren();nums.forEach(([label,count])=>{const item=el('div');item.className='stat';item.append(el('strong',String(count)),el('small',label));$('stats').append(item)});
  const tbody=$('tablebody');tbody.replaceChildren();
  const list=displayed();
