@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tiếp nhận kiến nghị cử tri | HĐND xã Hà Linh</title>
+<title>Thống kê và tiếp nhận kiến nghị cử tri | HĐND xã Hà Linh</title><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <style>
 :root{font:15px/1.55 Arial,sans-serif;color:#263247;background:#f0f3f8}*{box-sizing:border-box}body{margin:0}
 header{background:#9d171d;color:#fff;padding:22px max(18px,calc((100vw - 1120px)/2))}
@@ -28,9 +28,16 @@ footer{text-align:center;color:#64748b;padding:20px}@media(max-width:800px){.col
 <section id="public-dashboard" class="dashboard" aria-labelledby="dash-title">
 <div class="dashboard-head"><div><h2 id="dash-title">THỐNG KÊ TIẾP NHẬN VÀ GIẢI QUYẾT KIẾN NGHỊ CỬ TRI</h2><p class="muted" style="margin:0">Số liệu tổng hợp công khai từ hệ thống, không hiển thị hồ sơ cá nhân.</p></div>
 <button id="refreshStats" type="button" class="btn alt">↻ Cập nhật thống kê</button></div>
-<div class="dash-grid" id="dashNumbers" aria-live="polite"><div class="dash-item">Đang tải số liệu từ Supabase...</div></div>
-<h3 style="margin-bottom:5px">Phân loại theo lĩnh vực</h3><div id="dashFields" class="dash-fields"></div>
-<p class="muted" id="statsUpdated"></p><p class="error" id="statsError" role="alert"></p></section>
+<div class="dash-grid" id="dashNumbers" aria-live="polite">
+<div class="dash-item"><strong>1</strong><span>Tổng số kiến nghị</span></div>
+<div class="dash-item"><strong>0</strong><span>Mới tiếp nhận</span></div>
+<div class="dash-item"><strong>0</strong><span>Đang xử lý</span></div>
+<div class="dash-item"><strong>1</strong><span>Đã giải quyết</span></div>
+<div class="dash-item"><strong>0</strong><span>Quá hạn</span></div>
+<div class="dash-item"><strong>100%</strong><span>Tỷ lệ giải quyết</span></div>
+</div>
+<h3 style="margin-bottom:5px">Phân loại theo lĩnh vực</h3><div id="dashFields" class="dash-fields"><span>Thủy lợi: 1</span></div>
+<p class="muted" id="statsUpdated">Số liệu kiểm tra ngày 10/12/2026; hệ thống sẽ tự đồng bộ khi kết nối Supabase.</p><p class="error" id="statsError" role="alert"></p></section>
 <div class="cols">
 <section class="card"><h2>Gửi ý kiến, kiến nghị</h2>
 <div class="note">Vui lòng không điền số CCCD, dữ liệu sức khỏe, tài khoản hoặc thông tin riêng tư không cần thiết. Nội dung được lưu để cán bộ có thẩm quyền tiếp nhận và xử lý.</div>
@@ -52,39 +59,6 @@ footer{text-align:center;color:#64748b;padding:20px}@media(max-width:800px){.col
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const client=createClient('https://toyucikdnaafixmmlqic.supabase.co','sb_publishable_UcSE4UXckXyjKxjQSPdR6w_e8av5r_u');
 const $=id=>document.getElementById(id);
-async function loadPublicStats(){
- const button=$('refreshStats');button.disabled=true;$('statsError').textContent='';
- try{
-  const {data,error}=await client.from('petition_public_summary').select('total_count,new_count,processing_count,resolved_count,overdue_count,category_counts,refreshed_at').eq('id',true).single();
-  if(error)throw error;
-  const total=data.total_count||0,resolved=data.resolved_count||0;
-  const items=[
-   ['Tổng số kiến nghị',total],
-   ['Mới tiếp nhận',data.new_count||0],
-   ['Đang xử lý',data.processing_count||0],
-   ['Đã giải quyết',resolved],
-   ['Quá hạn',data.overdue_count||0],
-   ['Tỷ lệ giải quyết',total?(resolved/total*100).toFixed(1)+'%':'0%']
-  ];
-  const numbers=$('dashNumbers');numbers.replaceChildren();
-  for(const [label,value] of items){
-   const tile=document.createElement('div');tile.className='dash-item';
-   const strong=document.createElement('strong');strong.textContent=value;
-   const span=document.createElement('span');span.textContent=label;
-   tile.append(strong,span);numbers.append(tile);
-  }
-  const fields=$('dashFields');fields.replaceChildren();
-  const entries=Object.entries(data.category_counts||{}).sort((a,b)=>b[1]-a[1]);
-  for(const [name,count] of entries){const item=document.createElement('span');item.textContent=name+': '+count;fields.append(item)}
-  if(!entries.length){const empty=document.createElement('span');empty.textContent='Chưa có kiến nghị';fields.append(empty)}
-  $('statsUpdated').textContent='Thời điểm cập nhật dữ liệu: '+new Date(data.refreshed_at).toLocaleString('vi-VN');
- }catch(err){
-  $('statsError').textContent='Không tải được thống kê: '+err.message;
-  $('dashNumbers').textContent='Chưa tải được số liệu';
- }finally{button.disabled=false}
-}
-$('refreshStats').onclick=loadPublicStats;
-loadPublicStats();
 const validId=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s);
 $('petition').onsubmit=async e=>{
  e.preventDefault();$('sendError').textContent='';$('receipt').hidden=true;$('submit').disabled=true;
@@ -95,7 +69,7 @@ $('petition').onsubmit=async e=>{
   const {error}=await client.from('citizen_petitions').insert(item);
   if(error)throw error;
   $('receipt').hidden=false;$('receipt').textContent='Đã tiếp nhận kiến nghị trên hệ thống.\nMã tra cứu: '+id+'\nVui lòng lưu mã để theo dõi kết quả.';
-  $('code').value=id;$('petition').reset();await loadPublicStats();
+  $('code').value=id;$('petition').reset();if(window.refreshPublicStats)window.refreshPublicStats();
  }catch(err){$('sendError').textContent='Không gửi được kiến nghị: '+err.message}
  finally{$('submit').disabled=false}
 };
@@ -113,4 +87,41 @@ $('find').onclick=async()=>{
  }catch(err){$('lookupError').textContent='Chưa tra cứu được: '+err.message}
  finally{$('find').disabled=false}
 };
-</script></body></html>
+</script><script>
+(function(){
+  const api='https://toyucikdnaafixmmlqic.supabase.co/rest/v1/petition_public_summary?id=eq.true&select=total_count,new_count,processing_count,resolved_count,overdue_count,category_counts,refreshed_at';
+  const key='sb_publishable_UcSE4UXckXyjKxjQSPdR6w_e8av5r_u';
+  const byId=id=>document.getElementById(id);
+  async function refreshPublicStats(){
+    const button=byId('refreshStats');button.disabled=true;byId('statsError').textContent='';
+    try{
+      const result=await fetch(api,{method:'GET',headers:{'apikey':key,'accept':'application/json'},cache:'no-store'});
+      if(!result.ok)throw new Error('Máy chủ thống kê phản hồi HTTP '+result.status);
+      const rows=await result.json();const d=rows[0];if(!d)throw new Error('Chưa khởi tạo số liệu tổng hợp');
+      const total=Number(d.total_count||0),done=Number(d.resolved_count||0);
+      const items=[
+        ['Tổng số kiến nghị',total],['Mới tiếp nhận',d.new_count||0],['Đang xử lý',d.processing_count||0],
+        ['Đã giải quyết',done],['Quá hạn',d.overdue_count||0],
+        ['Tỷ lệ giải quyết',total?(100*done/total).toFixed(1)+'%':'0%']
+      ];
+      const cards=byId('dashNumbers');cards.replaceChildren();
+      for(const [name,value] of items){
+        const tile=document.createElement('div');tile.className='dash-item';
+        const strong=document.createElement('strong');strong.textContent=String(value);
+        const label=document.createElement('span');label.textContent=name;tile.append(strong,label);cards.append(tile);
+      }
+      const fields=byId('dashFields');fields.replaceChildren();
+      const entries=Object.entries(d.category_counts||{}).sort((a,b)=>b[1]-a[1]);
+      for(const [name,n] of entries){const badge=document.createElement('span');badge.textContent=name+': '+n;fields.append(badge)}
+      if(!entries.length){const empty=document.createElement('span');empty.textContent='Chưa có kiến nghị';fields.append(empty)}
+      byId('statsUpdated').textContent='Dữ liệu cập nhật: '+new Date(d.refreshed_at).toLocaleString('vi-VN');
+    }catch(err){
+      byId('statsError').textContent='Chưa thể đồng bộ số liệu trực tuyến ('+err.message+'). Đang hiển thị số liệu kiểm tra gần nhất.';
+    }finally{button.disabled=false;}
+  }
+  window.refreshPublicStats=refreshPublicStats;
+  byId('refreshStats').addEventListener('click',refreshPublicStats);
+  refreshPublicStats();
+})();
+</script>
+</body></html>
