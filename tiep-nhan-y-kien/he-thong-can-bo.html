@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phần mềm cán bộ – HĐND xã Hà Linh</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf1f7;color:#263247;font:15px/1.55 Arial,sans-serif}
+header{background:#a7191d;color:#fff;padding:16px 22px}header h1{font-size:22px;margin:0}header p{margin:3px 0}
+main{max-width:1280px;margin:22px auto;padding:0 16px}.panel{background:white;border-radius:12px;padding:24px;box-shadow:0 3px 22px #26324714;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:21px}.muted{color:#5d6d82}.info{background:#fff4dc;border-radius:8px;padding:12px;margin:12px 0}.success{background:#e7f7ee;border-radius:8px;padding:12px}
+input{width:100%;padding:12px;border:1px solid #c8d2df;border-radius:7px;font:inherit}label{display:block;font-weight:600;margin:13px 0 5px}
+button,.button{border:0;background:#a7191d;color:#fff;border-radius:8px;padding:12px 18px;font-weight:bold;cursor:pointer;font:inherit;text-decoration:none;display:inline-block}
+button.secondary{background:#475569}.error{color:#a7191d;white-space:pre-wrap;margin-top:12px}.toolbar{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.frame{width:100%;height:78vh;min-height:520px;border:1px solid #d4dbe5;border-radius:10px;background:white}#login{max-width:520px;margin:30px auto}
+[hidden]{display:none!important}
+</style></head><body>
+<header><h1>HỘI ĐỒNG NHÂN DÂN XÃ HÀ LINH</h1><p>Phần mềm tiếp nhận, theo dõi và giám sát kiến nghị cử tri</p></header>
+<main>
+<section class="panel" id="login">
+<h2>Đăng nhập cán bộ</h2><p class="muted">Sử dụng email và mật khẩu đã được cấp trong Supabase. Không cần kết nối lại dự án.</p>
+<form id="form"><label for="email">Email cán bộ</label><input id="email" type="email" autocomplete="username" required>
+<label for="password">Mật khẩu</label><input id="password" type="password" autocomplete="current-password" required>
+<p><button id="submit" type="submit">Đăng nhập và mở phần mềm</button></p></form>
+<div id="loginError" class="error" role="alert"></div>
+</section>
+<section class="panel" id="dashboard" hidden>
+<div class="toolbar"><div><h2>Giao diện làm việc cán bộ</h2><div class="success" id="identity"></div></div><button class="secondary" id="logout" type="button">Đăng xuất</button></div>
+<div class="info"><strong>CHẾ ĐỘ CHẠY THỬ:</strong> Dữ liệu tại giao diện bên dưới lưu trong trình duyệt và chưa đồng bộ với Supabase. Chỉ dùng dữ liệu giả lập; không nhập thông tin công dân thật.</div>
+<iframe id="app" class="frame" title="Giao diện phần mềm tiếp nhận kiến nghị cử tri" loading="lazy"></iframe>
+<p class="muted">Các mục Gửi kiến nghị, Tra cứu, Thống kê và Quản trị demo nằm ngay trong giao diện phần mềm ở trên.</p>
+</section>
+<div id="status" class="muted" aria-live="polite"></div>
+</main>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const client=createClient('https://toyucikdnaafixmmlqic.supabase.co','sb_publishable_UcSE4UXckXyjKxjQSPdR6w_e8av5r_u',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const $=id=>document.getElementById(id);
+const names={admin:'Quản trị hệ thống',thuong_truc:'Thường trực HĐND',ban_hdnd:'Ban HĐND',van_phong:'Văn phòng'};
+function state(authorized){
+ $('login').hidden=authorized;$('dashboard').hidden=!authorized;
+ if(!authorized){$('app').removeAttribute('src');$('identity').textContent='';}
+}
+async function refresh(){
+ $('status').textContent='Đang kiểm tra đăng nhập...';
+ try{
+  const {data:{session},error:se}=await client.auth.getSession();
+  if(se)throw se;
+  if(!session){state(false);$('status').textContent='';return;}
+  const {data:{user},error:ue}=await client.auth.getUser();
+  if(ue||!user)throw ue||new Error('Không tìm thấy tài khoản');
+  const {data:role,error:re}=await client.from('staff_roles').select('role,active,unit').eq('user_id',user.id).maybeSingle();
+  if(re)throw re;
+  if(!role?.active){state(false);$('loginError').textContent='Tài khoản đã xác thực nhưng chưa được cấp quyền hoặc đã bị khóa.';return;}
+  $('loginError').textContent='';
+  $('identity').textContent=(user.email||'')+' · '+(names[role.role]||role.role)+' · '+(role.unit||'');
+  state(true);
+  if(!$('app').hasAttribute('src'))$('app').src='./';
+  $('status').textContent='';
+ }catch(err){state(false);$('status').textContent='Không kiểm tra được phiên đăng nhập: '+err.message;}
+}
+$('form').addEventListener('submit',async e=>{
+ e.preventDefault();$('loginError').textContent='';$('submit').disabled=true;
+ try{
+  const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+  if(error)throw error;
+  $('password').value='';
+  await refresh();
+ }catch(err){$('loginError').textContent='Đăng nhập không thành công: '+err.message;}
+ finally{$('submit').disabled=false;}
+});
+$('logout').onclick=async()=>{
+ const {error}=await client.auth.signOut();
+ if(error){$('status').textContent='Không đăng xuất được: '+error.message;return;}
+ state(false);$('password').value='';$('status').textContent='Đã đăng xuất.';
+};
+state(false);await refresh();
+</script></body></html>
