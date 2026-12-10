@@ -41,7 +41,7 @@ small,.muted{color:#64748b}nav{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0
 <div><label>Thời hạn giải quyết</label><input id="editdue" type="date"></div></div>
 <label>Đơn vị được giao xử lý</label><input id="editunit" maxlength="160">
 <label>Kết quả / nội dung trả lời</label><textarea id="editreply" maxlength="4000"></textarea>
-<p class="row"><button id="save" type="submit">Lưu vào Supabase</button><button class="secondary" type="button" id="closeedit">Đóng</button></p></form><p class="error" id="editerror"></p></section>
+<p class="row"><button id="save" type="submit">Lưu cập nhật</button><button id="completeupdate" type="button" style="background:#147d4b">✓ Hoàn thành cập nhật</button><button class="secondary" type="button" id="closeedit">Đóng</button></p></form><p class="muted" id="updatesuccess" role="status"></p><p class="error" id="editerror"></p></section>
 <section id="summary" class="panel" hidden><h2>Thống kê, phục vụ giám sát HĐND</h2><div class="grid2">
 <div><h3>Theo lĩnh vực</h3><div id="byfield"></div></div><div><h3>Theo trạng thái giải quyết</h3><div id="bystatus"></div></div>
 <div><h3>Theo địa bàn</h3><div id="byarea"></div></div><div><h3>Theo đơn vị xử lý</h3><div id="byunit"></div></div></div></section>
@@ -132,7 +132,7 @@ function openEdit(id){
  const r=records.find(x=>x.id===id);if(!r)return;
  editing=id;$('editid').textContent='Mã hồ sơ: '+id+' | '+r.area+' | '+r.category;
  $('editstatus').value=r.status;$('editunit').value=r.assigned_unit;$('editreply').value=r.response_text;$('editdue').value=r.due_on||'';
- $('editerror').textContent='';$('edit').hidden=false;$('edit').scrollIntoView({behavior:'smooth',block:'start'});
+ $('editerror').textContent='';$('updatesuccess').textContent='';$('edit').hidden=false;$('edit').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('closeedit').onclick=()=>{$('edit').hidden=true;editing=null};
 $('editform').onsubmit=async e=>{
@@ -145,6 +145,25 @@ $('editform').onsubmit=async e=>{
   $('edit').hidden=true;editing=null;await load();
  }catch(err){$('editerror').textContent='Không cập nhật được: '+err.message}
  finally{$('save').disabled=false}
+};
+$('completeupdate').onclick=async()=>{
+ if(!canEdit()||!editing){$('editerror').textContent='Tài khoản không có quyền cập nhật hồ sơ.';return;}
+ const reply=$('editreply').value.trim(),unit=$('editunit').value.trim();
+ $('editerror').textContent='';$('updatesuccess').textContent='';
+ if(!reply){$('editerror').textContent='Cần nhập kết quả hoặc nội dung trả lời trước khi hoàn thành.';return;}
+ if(!confirm('Xác nhận hoàn thành cập nhật và chuyển kiến nghị sang trạng thái Đã giải quyết?'))return;
+ $('completeupdate').disabled=true;$('save').disabled=true;
+ try{
+  const {data,error}=await supabase.from('citizen_petitions').update({
+   status:'Đã giải quyết',assigned_unit:unit,response_text:reply,due_on:$('editdue').value||null
+  }).eq('id',editing).select('id,status').single();
+  if(error)throw error;
+  if(!data||data.status!=='Đã giải quyết')throw new Error('Hệ thống chưa xác nhận trạng thái đã giải quyết.');
+  $('updatesuccess').textContent='Đã hoàn thành cập nhật và lưu kết quả vào Supabase.';
+  $('edit').hidden=true;editing=null;await load();
+  $('globalerror').textContent='Đã hoàn thành cập nhật. Thống kê đã được làm mới.';
+ }catch(err){$('editerror').textContent='Không thể hoàn thành cập nhật: '+err.message;}
+ finally{$('completeupdate').disabled=false;$('save').disabled=false;}
 };
 $('addform').onsubmit=async e=>{
  e.preventDefault();if(!canEdit())return;$('addbutton').disabled=true;$('addmessage').textContent='';
