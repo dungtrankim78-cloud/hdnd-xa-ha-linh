@@ -107,7 +107,7 @@ function render(){
 async function load(){
  $('listError').textContent='';$('loadStatus').textContent='Đang cập nhật lịch từ hệ thống...';
  try{
-  const {data,error}=await db.from('work_calendar').select('id,event_date,start_time,end_time,title,presider,participants,venue,transport,attachment_url,department,status').gte('event_date',week).lte('event_date',add(week,6)).order('event_date',{ascending:true}).order('start_time',{ascending:true});
+  const {data,error}=await db.from('work_calendar').select('id,event_date,start_time,end_time,title,presider,participants,venue,transport,attachment_url,department,status'+(user?',notes':'')).gte('event_date',week).lte('event_date',add(week,6)).order('event_date',{ascending:true}).order('start_time',{ascending:true});
   if(error)throw error;records=data||[];render();
   $('loadStatus').textContent='Đã tải '+records.length+' lịch từ Supabase lúc '+new Date().toLocaleTimeString('vi-VN')+'.';
  }catch(err){$('listError').textContent='Không tải được lịch: '+err.message;$('loadStatus').textContent='Lỗi kết nối.'}
