@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lịch công tác HĐND xã Hà Linh</title>
+<style>
+:root{font:15px/1.5 Arial,sans-serif;color:#263342;background:#f0f3f8}*{box-sizing:border-box}body{margin:0}
+.top{background:#9e1e25;color:white;padding:20px max(16px,calc((100vw - 1250px)/2))}.top h1{margin:3px 0;font-size:24px}.top p{margin:0;color:#ffe8e9}
+main{max-width:1250px;margin:22px auto;padding:0 15px 70px}.card{background:white;border:1px solid #dfe5ed;border-radius:12px;padding:20px;margin:15px 0;box-shadow:0 4px 18px #23344a11}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row>.spacer{flex:1}.btn,button{cursor:pointer;border:0;border-radius:7px;padding:11px 14px;background:#a51d26;color:white;font:600 14px Arial;text-decoration:none}
+button.alt,.btn.alt{background:#e8edf4;color:#263342}button.green{background:#146e48}button:disabled{opacity:.5;cursor:wait}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid #bdc9d8;border-radius:7px;background:white}textarea{min-height:82px}
+label{display:block;font-weight:bold;margin:10px 0 5px}.control{min-width:170px;flex:1}.tiny{font-size:12px;color:#657387}.notice{padding:12px;background:#f9f1d9;border-radius:7px}
+.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:930px}th,td{border:1px solid #dce3eb;padding:10px;vertical-align:top;text-align:left}th{background:#f3f6fa;font-size:13px}
+td p{margin:3px 0;white-space:pre-wrap}.datecell{min-width:110px;background:#fbfcfe;font-weight:700}.timecell{white-space:nowrap;font-weight:700;color:#9e1e25}
+.weekbox{font-size:18px;font-weight:bold}.tag{display:inline-block;border-radius:15px;padding:3px 9px;background:#eaf1f9;font-size:12px;margin:2px}
+.draft{background:#fff0d9;color:#7b4b00}.pill{background:#e8f8ef;color:#12643b}.error{color:#ae2028;white-space:pre-wrap}.success{color:#12643b;white-space:pre-wrap}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+.detail{font-weight:700;color:#273247}a{color:#1550aa}h2{margin:0 0 12px;font-size:20px}h3{margin:0 0 8px}
+.daycard{border:1px solid #dae2ea;border-radius:9px;padding:13px;margin:10px 0}.empty{padding:18px;background:#f6f8fa;border-radius:7px}
+#loginPanel{max-width:510px}#editPanel{border-left:4px solid #9e1e25}[hidden]{display:none!important}
+footer{text-align:center;color:#68778a;padding:22px}.days{display:none}
+@media(max-width:750px){.top h1{font-size:20px}.grid{grid-template-columns:1fr}.tablewrap{display:none}.days{display:block}.card{padding:14px}}
+@media print{body{background:white}.top{background:white;color:black;padding:8px}.top p{color:#555}main{margin:0;padding:0}.card{box-shadow:none;border:0}.noprint,footer,#adminPanel,#editPanel{display:none!important}.tablewrap{display:block}table{min-width:0;font-size:11px}th,td{padding:5px}.days{display:none}}
+</style></head><body>
+<header class="top"><h1>LỊCH CÔNG TÁC HĐND XÃ HÀ LINH</h1><p>Hội đồng nhân dân xã Hà Linh, tỉnh Hà Tĩnh • Xem lịch tuần – Tra cứu – Đăng ký và công bố lịch</p></header>
+<main>
+<section class="card noprint"><div class="row"><button id="prev" class="alt">← Tuần trước</button><button id="today" class="alt">Tuần hiện tại</button><button id="next" class="alt">Tuần sau →</button>
+<div class="spacer"></div><div class="control"><label for="weekdate">Chọn ngày</label><input id="weekdate" type="date"></div>
+<div class="control"><label for="filterunit">Đơn vị</label><select id="filterunit"><option value="">Tất cả đơn vị</option><option>HĐND xã</option><option>Thường trực HĐND</option><option>Ban Kinh tế - Ngân sách</option><option>Ban Văn hóa - Xã hội</option><option>Văn phòng HĐND và UBND</option><option>UBND xã</option><option>Khác</option></select></div>
+<button id="print" class="alt">🖨 In lịch</button></div></section>
+<section class="card"><div class="row"><div><h2>LỊCH CÔNG TÁC TUẦN</h2><div class="weekbox" id="weekTitle">Đang tải...</div></div><div class="spacer"></div><span class="tag" id="count">0 lịch</span><span id="roleTag" class="tag">Lịch công khai</span></div>
+<p id="loadStatus" class="tiny">Dữ liệu lấy trực tiếp từ Supabase. Lịch nháp chỉ hiển thị cho cán bộ đã đăng nhập.</p>
+<div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Giờ</th><th>Nội dung công tác</th><th>Chủ trì</th><th>Thành phần</th><th>Địa điểm</th><th>Phương tiện</th><th>Tài liệu</th><th class="noprint" id="actionHeader" hidden>Thao tác</th></tr></thead><tbody id="tbody"></tbody></table></div>
+<div class="days" id="mobileDays"></div><p class="error" id="listError"></p></section>
+<section id="adminPanel" class="card noprint">
+<div class="row"><h2>QUẢN LÝ VÀ KHAI BÁO LỊCH</h2><div class="spacer"></div><button id="loginToggle" class="alt">Đăng nhập cán bộ</button><button id="logout" class="alt" hidden>Đăng xuất</button></div>
+<div class="notice" id="accessNote">Người dân xem lịch đã công bố. Cán bộ Văn phòng hoặc Quản trị đăng nhập để khai báo, sửa và công bố; Thường trực và các Ban HĐND được xem lịch nháp theo quyền.</div>
+<div id="loginPanel" hidden><form id="loginForm"><label>Email</label><input id="email" type="email" autocomplete="username" required><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" required><p><button id="signIn" type="submit">Đăng nhập</button></p></form></div>
+<div class="row" id="tools" hidden><button id="newEntry" class="green">＋ Khai báo lịch công tác</button><button id="reload" class="alt">Tải lại dữ liệu</button></div><p id="authMsg" class="error"></p>
+</section>
+<section id="editPanel" class="card noprint" hidden><h2 id="editTitle">Khai báo lịch công tác</h2><form id="editor">
+<div class="grid"><div><label>Ngày công tác *</label><input id="event_date" type="date" required></div><div><label>Đơn vị *</label><select id="department"><option>HĐND xã</option><option>Thường trực HĐND</option><option>Ban Kinh tế - Ngân sách</option><option>Ban Văn hóa - Xã hội</option><option>Văn phòng HĐND và UBND</option><option>UBND xã</option><option>Khác</option></select></div>
+<div><label>Giờ bắt đầu *</label><input id="start_time" type="time" required></div><div><label>Giờ kết thúc (nếu có)</label><input id="end_time" type="time"></div></div>
+<label>Nội dung công tác *</label><textarea id="title" maxlength="1000" minlength="3" required placeholder="Ví dụ: Phiên họp Thường trực HĐND xã đánh giá tiến độ chuẩn bị kỳ họp"></textarea>
+<div class="grid"><div><label>Chủ trì</label><input id="presider" maxlength="500" placeholder="Chủ tịch hoặc Phó Chủ tịch HĐND xã"></div>
+<div><label>Địa điểm</label><input id="venue" maxlength="500" placeholder="Phòng họp HĐND xã"></div></div>
+<label>Thành phần tham dự</label><textarea id="participants" maxlength="3000"></textarea>
+<div class="grid"><div><label>Phương tiện</label><input id="transport" maxlength="300"></div>
+<div><label>Đường dẫn tài liệu (https://...)</label><input id="attachment_url" type="url" maxlength="1200" placeholder="https://"></div></div>
+<label>Ghi chú nội bộ (không công khai riêng)</label><textarea id="notes" maxlength="2000"></textarea>
+<div class="grid"><div><label>Trạng thái lịch</label><select id="status"><option value="draft">Bản nháp – chỉ cán bộ xem</option><option value="published">Đã công bố – người dân xem</option></select></div></div>
+<p class="row"><button id="save" type="submit">Lưu lịch công tác</button><button id="publish" type="button" class="green">Lưu và công bố</button><button id="cancel" type="button" class="alt">Đóng</button><button id="delete" type="button" class="alt" hidden>Xóa lịch</button></p></form><p id="saveMsg" class="error"></p></section>
+</main><footer>HĐND xã Hà Linh • Trang lịch công tác độc lập, không đồng bộ tự động với lich.hatinh.gov.vn</footer>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db=createClient('https://toyucikdnaafixmmlqic.supabase.co','sb_publishable_UcSE4UXckXyjKxjQSPdR6w_e8av5r_u',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const $=id=>document.getElementById(id);
+const weekday=['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'];
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());
+const parse=s=>new Date(s+'T00:00:00Z');
+const day=d=>pad(d.getUTCDate())+'/'+pad(d.getUTCMonth()+1)+'/'+d.getUTCFullYear();
+const fmt=s=>{const d=parse(s);return weekday[d.getUTCDay()]+' '+day(d)};
+const monday=s=>{const d=parse(s);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return iso(d)};
+const add=(s,n)=>{const d=parse(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)};
+const vnToday=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v={};parts.forEach(p=>v[p.type]=p.value);return v.year+'-'+v.month+'-'+v.day};
+const make=(tag,t)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;return e};
+let week=monday(vnToday()),records=[],user=null,role=null,editing=null;
+const writeAllowed=()=>role&&['admin','van_phong'].includes(role.role);
+$('weekdate').value=vnToday();
+function setWeek(s){week=monday(s);$('weekdate').value=s;load();}
+$('prev').onclick=()=>setWeek(add(week,-7));$('next').onclick=()=>setWeek(add(week,7));
+$('today').onclick=()=>setWeek(vnToday());$('weekdate').onchange=e=>setWeek(e.target.value);
+$('filterunit').onchange=render;$('print').onclick=()=>window.print();
+$('reload').onclick=load;
+$('loginToggle').onclick=()=>{$('loginPanel').hidden=!$('loginPanel').hidden};
+function isSafeUrl(u){try{const x=new URL(u);return x.protocol==='https:'}catch(e){return false}}
+function render(){
+ const list=records.filter(r=>!$('filterunit').value||r.department===$('filterunit').value);
+ $('weekTitle').textContent='Từ '+day(parse(week))+' đến '+day(parse(add(week,6)));
+ $('count').textContent=list.length+' lịch';$('roleTag').textContent=user?'Cán bộ đã xác thực':'Lịch công khai';
+ $('actionHeader').hidden=!writeAllowed();
+ $('tbody').replaceChildren();$('mobileDays').replaceChildren();
+ for(let i=0;i<7;i++){
+  const date=add(week,i),items=list.filter(r=>r.event_date===date);
+  const dayBox=make('div');dayBox.className='daycard';dayBox.append(make('h3',fmt(date)));
+  if(!items.length)dayBox.append(make('p','Chưa có lịch công tác.'));
+  for(const r of items){
+   const tr=make('tr');const isDraft=r.status==='draft';
+   const col=[fmt(date),r.start_time.slice(0,5)+(r.end_time?' – '+r.end_time.slice(0,5):''),r.title,r.presider,r.participants,r.venue,r.transport];
+   col.forEach((v,j)=>{const td=make('td',v||'');if(j===0)td.className='datecell';if(j===1)td.className='timecell';if(j===2){td.append(make('p','Đơn vị: '+r.department));if(isDraft){const tag=make('span','Bản nháp');tag.className='tag draft';td.append(tag)}}tr.append(td)});
+   const linktd=make('td');
+   if(r.attachment_url&&isSafeUrl(r.attachment_url)){const a=make('a','Xem tài liệu');a.href=r.attachment_url;a.target='_blank';a.rel='noopener noreferrer';linktd.append(a)}
+   tr.append(linktd);
+   if(writeAllowed()){const td=make('td');const btn=make('button','Sửa');btn.className='alt noprint';btn.onclick=()=>openEdit(r);td.append(btn);tr.append(td)}
+   $('tbody').append(tr);
+   const item=make('div');item.style.borderTop='1px solid #e0e5eb';item.style.padding='9px 0';
+   item.append(make('b',r.start_time.slice(0,5)+' · '+r.title),make('p','Chủ trì: '+(r.presider||'—')),make('p','Thành phần: '+(r.participants||'—')),make('p','Địa điểm: '+(r.venue||'—')),make('p','Đơn vị: '+r.department));
+   if(isDraft)item.append(make('span','Bản nháp'));
+   if(r.attachment_url&&isSafeUrl(r.attachment_url)){const a=make('a','Tài liệu');a.href=r.attachment_url;a.target='_blank';a.rel='noopener noreferrer';item.append(a)}
+   if(writeAllowed()){const b=make('button','Sửa');b.className='alt';b.onclick=()=>openEdit(r);item.append(make('p'),b)}
+   dayBox.append(item);
+  }
+  $('mobileDays').append(dayBox);
+  if(!items.length){const tr=make('tr');const td=make('td',fmt(date));td.className='datecell';tr.append(td);const e=make('td','—');e.colSpan=writeAllowed()?8:7;tr.append(e);$('tbody').append(tr)}
+ }
+}
+async function load(){
+ $('listError').textContent='';$('loadStatus').textContent='Đang cập nhật lịch từ hệ thống...';
+ try{
+  const {data,error}=await db.from('work_calendar').select('id,event_date,start_time,end_time,title,presider,participants,venue,transport,attachment_url,department,status').gte('event_date',week).lte('event_date',add(week,6)).order('event_date',{ascending:true}).order('start_time',{ascending:true});
+  if(error)throw error;records=data||[];render();
+  $('loadStatus').textContent='Đã tải '+records.length+' lịch từ Supabase lúc '+new Date().toLocaleTimeString('vi-VN')+'.';
+ }catch(err){$('listError').textContent='Không tải được lịch: '+err.message;$('loadStatus').textContent='Lỗi kết nối.'}
+}
+function setRole(){
+ $('logout').hidden=!user;$('loginToggle').hidden=!!user;$('loginPanel').hidden=true;
+ $('tools').hidden=!writeAllowed();
+ $('accessNote').textContent=user?'Đang đăng nhập: '+user.email+' · '+(role?.unit||role?.role)+' · '+(writeAllowed()?'Có quyền khai báo và công bố lịch.':'Được xem lịch, không có quyền chỉnh sửa.'):'Người dân xem lịch đã công bố. Cán bộ Văn phòng hoặc Quản trị đăng nhập để khai báo, sửa và công bố; Thường trực và các Ban HĐND được xem lịch nháp theo quyền.';
+}
+async function verify(){
+ try{
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){user=null;role=null;setRole();await load();return}
+  const {data:u,error:ue}=await db.auth.getUser();if(ue||!u.user)throw ue||new Error('Phiên không hợp lệ');
+  const {data:r,error:re}=await db.from('staff_roles').select('role,unit,active').eq('user_id',u.user.id).maybeSingle();
+  if(re||!r?.active)throw re||new Error('Tài khoản chưa được cấp quyền');
+  user=u.user;role=r;setRole();await load();
+ }catch(e){user=null;role=null;setRole();$('authMsg').textContent=e.message;await load()}
+}
+$('loginForm').onsubmit=async e=>{
+ e.preventDefault();$('authMsg').textContent='';$('signIn').disabled=true;
+ try{
+  const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+  if(error)throw error;$('password').value='';await verify();
+ }catch(err){$('authMsg').textContent='Đăng nhập không thành công: '+err.message}
+ finally{$('signIn').disabled=false}
+};
+$('logout').onclick=async()=>{await db.auth.signOut();user=null;role=null;$('editPanel').hidden=true;setRole();await load()};
+const ids=['event_date','start_time','end_time','title','presider','participants','venue','transport','attachment_url','department','notes','status'];
+function openEdit(r){
+ if(!writeAllowed())return;
+ editing=r?.id||null;$('editor').reset();$('event_date').value=r?.event_date||vnToday();
+ $('start_time').value=r?.start_time?.slice(0,5)||'08:00';$('end_time').value=r?.end_time?.slice(0,5)||'';
+ for(const k of ids.filter(x=>!['event_date','start_time','end_time'].includes(x)))$(k).value=r?.[k]||({status:'draft',department:'HĐND xã'}[k]||'');
+ $('editTitle').textContent=r?'Sửa lịch công tác':'Khai báo lịch công tác';
+ $('delete').hidden=!editing||role.role!=='admin';
+ $('saveMsg').textContent='';$('editPanel').hidden=false;$('editPanel').scrollIntoView({behavior:'smooth'});
+}
+$('newEntry').onclick=()=>openEdit(null);
+$('cancel').onclick=()=>{$('editPanel').hidden=true;editing=null};
+async function save(publish){
+ if(!writeAllowed())return;
+ $('saveMsg').textContent='';$('save').disabled=true;$('publish').disabled=true;
+ try{
+  const data={};ids.forEach(k=>data[k]=$(k).value.trim());
+  data.end_time=data.end_time||null;
+  if(publish)data.status='published';
+  if(data.end_time&&data.end_time<data.start_time)throw new Error('Giờ kết thúc phải sau giờ bắt đầu.');
+  if(data.attachment_url&&!isSafeUrl(data.attachment_url))throw new Error('Chỉ chấp nhận liên kết tài liệu HTTPS.');
+  if(data.title.length<3||!data.event_date||!data.start_time)throw new Error('Cần điền ngày, giờ và nội dung công tác.');
+  const response=editing?await db.from('work_calendar').update(data).eq('id',editing).select('id').single():await db.from('work_calendar').insert(data).select('id').single();
+  if(response.error)throw response.error;
+  $('editPanel').hidden=true;editing=null;setWeek(data.event_date);
+  $('authMsg').textContent=publish?'Đã lưu và công bố lịch công tác.':'Đã lưu lịch công tác.';
+ }catch(err){$('saveMsg').textContent='Không lưu được: '+err.message}
+ finally{$('save').disabled=false;$('publish').disabled=false}
+}
+$('editor').onsubmit=e=>{e.preventDefault();save(false)};
+$('publish').onclick=()=>{if($('editor').reportValidity())save(true)};
+$('delete').onclick=async()=>{
+ if(!editing||role?.role!=='admin'||!confirm('Xóa lịch công tác này?'))return;
+ $('saveMsg').textContent='';const {error}=await db.from('work_calendar').delete().eq('id',editing);
+ if(error){$('saveMsg').textContent=error.message;return}
+ $('editPanel').hidden=true;editing=null;await load();
+};
+await verify();
+</script></body></html>
