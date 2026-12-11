@@ -3,7 +3,7 @@
 <title>Lịch công tác HĐND xã Hà Linh</title>
 <style>
 :root{font:15px/1.5 Arial,sans-serif;color:#263342;background:#f0f3f8}*{box-sizing:border-box}body{margin:0}
-.top{background:#9e1e25;color:white;padding:20px max(16px,calc((100vw - 1250px)/2))}.top h1{margin:3px 0;font-size:24px}.top p{margin:0;color:#ffe8e9}
+.top{background:#9e1e25;color:white;padding:14px max(16px,calc((100vw - 1250px)/2));position:relative}.top-login{position:absolute;right:max(16px,calc((100vw - 1250px)/2));top:13px;background:#fff;color:#971b23;font-size:12px;padding:7px 10px;border:1px solid #f8d9dc}.top-login:hover{background:#fff2f2}.top h1{padding-right:125px}.top h1{margin:3px 0;font-size:24px}.top p{margin:0;color:#ffe8e9}
 main{max-width:1250px;margin:22px auto;padding:0 15px 70px}.card{background:white;border:1px solid #dfe5ed;border-radius:12px;padding:20px;margin:15px 0;box-shadow:0 4px 18px #23344a11}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row>.spacer{flex:1}.btn,button{cursor:pointer;border:0;border-radius:7px;padding:11px 14px;background:#a51d26;color:white;font:600 14px Arial;text-decoration:none}
 button.alt,.btn.alt{background:#e8edf4;color:#263342}button.green{background:#146e48}button:disabled{opacity:.5;cursor:wait}
@@ -17,12 +17,12 @@ td p{margin:3px 0;white-space:pre-wrap}.datecell{min-width:110px;background:#fbf
 .detail{font-weight:700;color:#273247}a{color:#1550aa}h2{margin:0 0 12px;font-size:20px}h3{margin:0 0 8px}
 .daycard{border:1px solid #dae2ea;border-radius:9px;padding:13px;margin:10px 0}.empty{padding:18px;background:#f6f8fa;border-radius:7px}
 #loginPanel{max-width:510px}#editPanel{border-left:4px solid #9e1e25}[hidden]{display:none!important}
-html.embedded .top,html.embedded #adminPanel,html.embedded #editPanel,html.embedded footer{display:none!important}html.embedded main{margin:0 auto;padding:0 8px 16px}html.embedded .card{margin:5px 0 10px;box-shadow:none}
+html.embedded .top,html.embedded #adminPanel,html.embedded #editPanel,html.embedded footer{display:none!important}html.embedded main{margin:0 auto;padding:0 8px 16px;max-height:100vh;overflow-y:auto;overscroll-behavior:contain}html.embedded body{overflow:hidden}html.embedded .top-login{display:none!important}html.embedded .card{margin:5px 0 10px;box-shadow:none}
 footer{text-align:center;color:#68778a;padding:22px}.days{display:none}
-@media(max-width:750px){.top h1{font-size:20px}.grid{grid-template-columns:1fr}.tablewrap{display:none}.days{display:block}.card{padding:14px}}
+@media(max-width:750px){.top h1{font-size:19px;padding-right:105px}.top-login{top:12px;right:12px;font-size:11px;padding:7px 8px}.grid{grid-template-columns:1fr}.tablewrap{display:none}.days{display:block}.card{padding:14px}}
 @media print{body{background:white}.top{background:white;color:black;padding:8px}.top p{color:#555}main{margin:0;padding:0}.card{box-shadow:none;border:0}.noprint,footer,#adminPanel,#editPanel{display:none!important}.tablewrap{display:block}table{min-width:0;font-size:11px}th,td{padding:5px}.days{display:none}}
 </style></head><body>
-<header class="top"><h1>LỊCH CÔNG TÁC HĐND XÃ HÀ LINH</h1><p>Hội đồng nhân dân xã Hà Linh, tỉnh Hà Tĩnh • Xem lịch tuần – Tra cứu – Đăng ký và công bố lịch</p></header>
+<header class="top"><button id="loginToggle" class="top-login noprint" type="button">🔐 Đăng nhập</button><h1>LỊCH CÔNG TÁC HĐND XÃ HÀ LINH</h1><p>Hội đồng nhân dân xã Hà Linh, tỉnh Hà Tĩnh • Xem lịch tuần – Tra cứu – Đăng ký và công bố lịch</p></header>
 <main>
 <section class="card noprint"><div class="row"><button id="prev" class="alt">← Tuần trước</button><button id="today" class="alt">Tuần hiện tại</button><button id="next" class="alt">Tuần sau →</button>
 <div class="spacer"></div><div class="control"><label for="weekdate">Chọn ngày</label><input id="weekdate" type="date"></div>
@@ -32,8 +32,8 @@ footer{text-align:center;color:#68778a;padding:22px}.days{display:none}
 <p id="loadStatus" class="tiny">Dữ liệu lấy trực tiếp từ Supabase. Lịch nháp chỉ hiển thị cho cán bộ đã đăng nhập.</p>
 <div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Giờ</th><th>Nội dung công tác</th><th>Chủ trì</th><th>Thành phần</th><th>Địa điểm</th><th>Phương tiện</th><th>Tài liệu</th><th class="noprint" id="actionHeader" hidden>Thao tác</th></tr></thead><tbody id="tbody"></tbody></table></div>
 <div class="days" id="mobileDays"></div><p class="error" id="listError"></p></section>
-<section id="adminPanel" class="card noprint">
-<div class="row"><h2>QUẢN LÝ VÀ KHAI BÁO LỊCH</h2><div class="spacer"></div><button id="loginToggle" class="alt">Đăng nhập cán bộ</button><button id="logout" class="alt" hidden>Đăng xuất</button></div>
+<section id="adminPanel" class="card noprint" hidden>
+<div class="row"><h2>QUẢN LÝ VÀ KHAI BÁO LỊCH</h2><div class="spacer"></div><button id="closeAdmin" type="button" class="alt">Thu gọn</button><button id="logout" class="alt" hidden>Đăng xuất</button></div>
 <div class="notice" id="accessNote">Người dân xem lịch đã công bố. Thường trực HĐND, Văn phòng và Quản trị được khai báo, sửa và công bố; các Ban HĐND được xem lịch nháp theo quyền.</div>
 <div id="loginPanel" hidden><form id="loginForm"><label>Email</label><input id="email" type="email" autocomplete="username" required><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" required><p><button id="signIn" type="submit">Đăng nhập</button></p></form></div>
 <div class="row" id="tools" hidden><button id="newEntry" class="green">＋ Khai báo lịch công tác</button><button id="reload" class="alt">Tải lại dữ liệu</button></div><p id="authMsg" class="error"></p>
@@ -74,7 +74,8 @@ $('prev').onclick=()=>setWeek(add(week,-7));$('next').onclick=()=>setWeek(add(we
 $('today').onclick=()=>setWeek(vnToday());$('weekdate').onchange=e=>setWeek(e.target.value);
 $('filterunit').onchange=render;$('print').onclick=()=>window.print();
 $('reload').onclick=load;
-$('loginToggle').onclick=()=>{$('loginPanel').hidden=!$('loginPanel').hidden};
+$('loginToggle').onclick=()=>{$('adminPanel').hidden=false;$('loginPanel').hidden=!!user;$('adminPanel').scrollIntoView({behavior:'smooth',block:'start'})};
+$('closeAdmin').onclick=()=>{$('adminPanel').hidden=true;$('loginPanel').hidden=true};
 function isSafeUrl(u){try{const x=new URL(u);return x.protocol==='https:'}catch(e){return false}}
 function render(){
  const list=records.filter(r=>!$('filterunit').value||r.department===$('filterunit').value);
@@ -115,7 +116,7 @@ async function load(){
  }catch(err){$('listError').textContent='Không tải được lịch: '+err.message;$('loadStatus').textContent='Lỗi kết nối.'}
 }
 function setRole(){
- $('logout').hidden=!user;$('loginToggle').hidden=!!user;$('loginPanel').hidden=true;
+ $('logout').hidden=!user;$('loginToggle').hidden=!!user;$('loginPanel').hidden=true;if(user && !document.documentElement.classList.contains('embedded'))$('adminPanel').hidden=false;
  $('tools').hidden=!writeAllowed();
  $('accessNote').textContent=user?'Đang đăng nhập: '+user.email+' · '+(role?.unit||role?.role)+' · '+(writeAllowed()?'Có quyền khai báo và công bố lịch.':'Được xem lịch, không có quyền chỉnh sửa.'):'Người dân xem lịch đã công bố. Thường trực HĐND, Văn phòng và Quản trị được khai báo, sửa và công bố; các Ban HĐND được xem lịch nháp theo quyền.';
 }
@@ -137,7 +138,7 @@ $('loginForm').onsubmit=async e=>{
  }catch(err){$('authMsg').textContent='Đăng nhập không thành công: '+err.message}
  finally{$('signIn').disabled=false}
 };
-$('logout').onclick=async()=>{await db.auth.signOut();user=null;role=null;$('editPanel').hidden=true;setRole();await load()};
+$('logout').onclick=async()=>{await db.auth.signOut();user=null;role=null;$('editPanel').hidden=true;$('adminPanel').hidden=true;setRole();await load()};
 const ids=['event_date','start_time','end_time','title','presider','participants','venue','transport','attachment_url','department','notes','status'];
 function openEdit(r){
  if(!writeAllowed())return;
