@@ -1,0 +1,63 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lịch công tác HĐND xã Hà Linh – Mã nhúng</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#263342;font:14px/1.5 Arial,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;background:#fff6f1;border-bottom:2px solid #ad1d28}
+header strong{font-size:17px;color:#a51b23}header small{color:#667085}button,a.btn{font:600 13px Arial;border:0;border-radius:6px;padding:8px 11px;background:#9f1b23;color:white;text-decoration:none;cursor:pointer}
+button.alt{background:#f1e9e9;color:#7a2025}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px}
+#week{font-weight:700;margin-right:auto}main{max-height:440px;overflow:auto;overscroll-behavior:contain;padding:2px 12px 12px;scrollbar-gutter:stable}
+table{width:100%;border-collapse:collapse;min-width:720px;font-size:13px}th,td{text-align:left;border:1px solid #e0e6ec;padding:8px;vertical-align:top}th{background:#f4f5f7;position:sticky;top:0}td.date{font-weight:700;white-space:nowrap;color:#9f1b23}td.time{white-space:nowrap;font-weight:700}td.desc{min-width:220px;white-space:pre-wrap}.unit{color:#677488;font-size:12px;margin-top:4px}
+#notice{padding:14px;color:#616c7e}#notice.error{color:#9f1b23}.foot{padding:7px 14px;border-top:1px solid #e1e6ed;color:#687589;font-size:12px}
+@media(max-width:650px){main{max-height:410px}table{min-width:690px}header strong{font-size:15px}.controls button{padding:8px}}
+</style></head><body>
+<header><div><strong>LỊCH CÔNG TÁC HĐND XÃ HÀ LINH</strong><small style="display:block">Lịch đã công bố · Dữ liệu trực tiếp từ hệ thống HĐND xã</small></div>
+<a class="btn" href="./" target="_blank" rel="noopener">Xem chi tiết / Khai báo ↗</a></header>
+<div class="controls"><button class="alt" id="previous">← Tuần trước</button><button class="alt" id="current">Tuần này</button><button class="alt" id="following">Tuần sau →</button><span id="week">Đang tải...</span><button id="refresh">↻ Làm mới</button></div>
+<main id="scrollArea"><div id="notice">Đang tải lịch công tác...</div><table id="table" hidden><thead><tr><th>Ngày</th><th>Giờ</th><th>Nội dung công tác</th><th>Chủ trì</th><th>Thành phần</th><th>Địa điểm</th></tr></thead><tbody id="rows"></tbody></table></main>
+<div id="updated" class="foot">Dữ liệu được cung cấp từ lịch công tác HĐND xã; không đồng bộ từ lịch Hà Tĩnh.</div>
+<script>
+(function(){
+'use strict';
+const endpoint='https://toyucikdnaafixmmlqic.supabase.co/rest/v1/work_calendar';
+const key='sb_publishable_UcSE4UXckXyjKxjQSPdR6w_e8av5r_u';
+const $=id=>document.getElementById(id),p=n=>String(n).padStart(2,'0');
+const iso=d=>d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate());
+const asDate=s=>new Date(s+'T00:00:00Z');
+const add=(s,n)=>{const d=asDate(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)};
+const mon=s=>{const d=asDate(s);d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return iso(d)};
+const human=s=>{const d=asDate(s);return p(d.getUTCDate())+'/'+p(d.getUTCMonth()+1)+'/'+d.getUTCFullYear()};
+const today=()=>{const a=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const x={};a.forEach(t=>x[t.type]=t.value);return x.year+'-'+x.month+'-'+x.day};
+const dayName=['CN','T2','T3','T4','T5','T6','T7'];
+let week=mon(today());
+function cell(row,value,cls){const td=document.createElement('td');td.textContent=value||'—';if(cls)td.className=cls;row.append(td);return td}
+async function load(){
+ $('week').textContent=human(week)+' – '+human(add(week,6));
+ $('notice').textContent='Đang đồng bộ lịch từ Supabase...';$('notice').hidden=false;$('table').hidden=true;
+ const query=new URLSearchParams({select:'event_date,start_time,end_time,title,presider,participants,venue,department',status:'eq.published',event_date:'gte.'+week,order:'event_date.asc,start_time.asc',limit:'500'});
+ query.append('event_date','lte.'+add(week,6));
+ // PostgREST requires two distinct operators on the same field combined with and().
+ query.delete('event_date');
+ query.set('and','(event_date.gte.'+week+',event_date.lte.'+add(week,6)+')');
+ try{
+ const response=await fetch(endpoint+'?'+query.toString(),{headers:{apikey:key,Accept:'application/json'},cache:'no-store'});
+ if(!response.ok)throw new Error('HTTP '+response.status);
+ const data=await response.json();if(!Array.isArray(data))throw new Error('Dữ liệu trả về không hợp lệ');
+ $('rows').replaceChildren();
+ const days=['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
+ for(const r of data){
+ const tr=document.createElement('tr'),d=asDate(r.event_date);
+ cell(tr,dayName[d.getUTCDay()]+' '+human(r.event_date),'date');
+ cell(tr,(r.start_time||'').slice(0,5)+(r.end_time?'–'+r.end_time.slice(0,5):''),'time');
+ const td=cell(tr,r.title,'desc');const unit=document.createElement('div');unit.className='unit';unit.textContent=r.department||'';td.append(unit);
+ cell(tr,r.presider);cell(tr,r.participants);cell(tr,r.venue);$('rows').append(tr);
+ }
+ if(!data.length){$('notice').textContent='Tuần này chưa có lịch công tác được công bố.';$('notice').hidden=false;}
+ else{$('notice').hidden=true;$('table').hidden=false;}
+ $('updated').textContent='Đã tải '+data.length+' công việc lúc '+new Date().toLocaleTimeString('vi-VN')+' · Dữ liệu trực tiếp từ Supabase.';
+ }catch(err){$('notice').hidden=false;$('notice').className='error';$('notice').textContent='Không lấy được lịch công tác: '+err.message+'. Vui lòng mở trang lịch riêng để kiểm tra.';$('updated').textContent='Không có dữ liệu xác nhận.';}
+}
+$('previous').onclick=()=>{week=add(week,-7);load()};$('following').onclick=()=>{week=add(week,7);load()};
+$('current').onclick=()=>{week=mon(today());load()};$('refresh').onclick=load;
+load();
+})();
+</script></body></html>
