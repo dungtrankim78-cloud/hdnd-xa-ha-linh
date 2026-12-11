@@ -33,7 +33,7 @@ footer{text-align:center;color:#68778a;padding:22px}.days{display:none}
 <div class="days" id="mobileDays"></div><p class="error" id="listError"></p></section>
 <section id="adminPanel" class="card noprint">
 <div class="row"><h2>QUẢN LÝ VÀ KHAI BÁO LỊCH</h2><div class="spacer"></div><button id="loginToggle" class="alt">Đăng nhập cán bộ</button><button id="logout" class="alt" hidden>Đăng xuất</button></div>
-<div class="notice" id="accessNote">Người dân xem lịch đã công bố. Cán bộ Văn phòng hoặc Quản trị đăng nhập để khai báo, sửa và công bố; Thường trực và các Ban HĐND được xem lịch nháp theo quyền.</div>
+<div class="notice" id="accessNote">Người dân xem lịch đã công bố. Thường trực HĐND, Văn phòng và Quản trị được khai báo, sửa và công bố; các Ban HĐND được xem lịch nháp theo quyền.</div>
 <div id="loginPanel" hidden><form id="loginForm"><label>Email</label><input id="email" type="email" autocomplete="username" required><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" required><p><button id="signIn" type="submit">Đăng nhập</button></p></form></div>
 <div class="row" id="tools" hidden><button id="newEntry" class="green">＋ Khai báo lịch công tác</button><button id="reload" class="alt">Tải lại dữ liệu</button></div><p id="authMsg" class="error"></p>
 </section>
@@ -65,7 +65,7 @@ const add=(s,n)=>{const d=parse(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)}
 const vnToday=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v={};parts.forEach(p=>v[p.type]=p.value);return v.year+'-'+v.month+'-'+v.day};
 const make=(tag,t)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;return e};
 let week=monday(vnToday()),records=[],user=null,role=null,editing=null;
-const writeAllowed=()=>role&&['admin','van_phong'].includes(role.role);
+const writeAllowed=()=>role&&['admin','van_phong','thuong_truc'].includes(role.role);
 $('weekdate').value=vnToday();
 function setWeek(s){week=monday(s);$('weekdate').value=s;load();}
 $('prev').onclick=()=>setWeek(add(week,-7));$('next').onclick=()=>setWeek(add(week,7));
@@ -115,7 +115,7 @@ async function load(){
 function setRole(){
  $('logout').hidden=!user;$('loginToggle').hidden=!!user;$('loginPanel').hidden=true;
  $('tools').hidden=!writeAllowed();
- $('accessNote').textContent=user?'Đang đăng nhập: '+user.email+' · '+(role?.unit||role?.role)+' · '+(writeAllowed()?'Có quyền khai báo và công bố lịch.':'Được xem lịch, không có quyền chỉnh sửa.'):'Người dân xem lịch đã công bố. Cán bộ Văn phòng hoặc Quản trị đăng nhập để khai báo, sửa và công bố; Thường trực và các Ban HĐND được xem lịch nháp theo quyền.';
+ $('accessNote').textContent=user?'Đang đăng nhập: '+user.email+' · '+(role?.unit||role?.role)+' · '+(writeAllowed()?'Có quyền khai báo và công bố lịch.':'Được xem lịch, không có quyền chỉnh sửa.'):'Người dân xem lịch đã công bố. Thường trực HĐND, Văn phòng và Quản trị được khai báo, sửa và công bố; các Ban HĐND được xem lịch nháp theo quyền.';
 }
 async function verify(){
  try{
