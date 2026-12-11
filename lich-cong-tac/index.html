@@ -17,6 +17,7 @@ td p{margin:3px 0;white-space:pre-wrap}.datecell{min-width:110px;background:#fbf
 .detail{font-weight:700;color:#273247}a{color:#1550aa}h2{margin:0 0 12px;font-size:20px}h3{margin:0 0 8px}
 .daycard{border:1px solid #dae2ea;border-radius:9px;padding:13px;margin:10px 0}.empty{padding:18px;background:#f6f8fa;border-radius:7px}
 #loginPanel{max-width:510px}#editPanel{border-left:4px solid #9e1e25}[hidden]{display:none!important}
+html.embedded .top,html.embedded #adminPanel,html.embedded #editPanel,html.embedded footer{display:none!important}html.embedded main{margin:0 auto;padding:0 8px 16px}html.embedded .card{margin:5px 0 10px;box-shadow:none}
 footer{text-align:center;color:#68778a;padding:22px}.days{display:none}
 @media(max-width:750px){.top h1{font-size:20px}.grid{grid-template-columns:1fr}.tablewrap{display:none}.days{display:block}.card{padding:14px}}
 @media print{body{background:white}.top{background:white;color:black;padding:8px}.top p{color:#555}main{margin:0;padding:0}.card{box-shadow:none;border:0}.noprint,footer,#adminPanel,#editPanel{display:none!important}.tablewrap{display:block}table{min-width:0;font-size:11px}th,td{padding:5px}.days{display:none}}
@@ -50,6 +51,7 @@ footer{text-align:center;color:#68778a;padding:22px}.days{display:none}
 <div class="grid"><div><label>Trạng thái lịch</label><select id="status"><option value="draft">Bản nháp – chỉ cán bộ xem</option><option value="published">Đã công bố – người dân xem</option></select></div></div>
 <p class="row"><button id="save" type="submit">Lưu lịch công tác</button><button id="publish" type="button" class="green">Lưu và công bố</button><button id="cancel" type="button" class="alt">Đóng</button><button id="delete" type="button" class="alt" hidden>Xóa lịch</button></p></form><p id="saveMsg" class="error"></p></section>
 </main><footer>HĐND xã Hà Linh • Trang lịch công tác độc lập, không đồng bộ tự động với lich.hatinh.gov.vn</footer>
+<script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("embedded");</script>
 <script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const db=createClient('https://toyucikdnaafixmmlqic.supabase.co','sb_publishable_UcSE4UXckXyjKxjQSPdR6w_e8av5r_u',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
