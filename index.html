@@ -97,7 +97,7 @@
       text.append(meta,heading,read);summary.append(text);entry.append(summary);
       const content=document.createElement('div');content.className='post-content';
       if(item.number){const number=document.createElement('p');number.textContent='Số, ký hiệu: '+item.number;content.append(number)}
-      if(item.body){const p=document.createElement('p');p.className='post-body';p.textContent=item.body;content.append(p)}
+      if(item.body){const body=String(item.body).trim();let source=null;try{const u=new URL(body);if(u.protocol==='https:'||u.protocol==='http:')source=u.href}catch{}if(source){const link=document.createElement('a');link.href=source;link.target='_blank';link.rel='noopener noreferrer';link.className='post-source-link';link.textContent='Xem bài viết gốc';link.style.cssText='display:inline-block;margin:12px 0;padding:10px 16px;background:#a81919;color:#fff;border-radius:6px;font-weight:700;text-decoration:none';content.append(link)}else{const p=document.createElement('p');p.className='post-body';p.textContent=item.body;content.append(p)}}
       for(const a of attachments){if(a.type.startsWith('image/')){const img=document.createElement('img');img.className='post-full-image';img.src=a.data;img.alt=item.title||a.name||'Ảnh bài viết';img.loading='lazy';content.append(img)}content.append(download(a))}
       const close=document.createElement('button');close.type='button';close.className='post-close';close.textContent='Thu gọn ↑';close.onclick=()=>{entry.open=false;summary.focus({preventScroll:true})};content.append(close);entry.append(content);
       entry.addEventListener('toggle',()=>{if(entry.open){document.querySelectorAll('.post-entry[open]').forEach(other=>{if(other!==entry)other.open=false})}});
@@ -107,7 +107,7 @@
   function openLinkedPost(hash){
     if(!hash||!hash.startsWith('#bai-'))return;
     let id;try{id=decodeURIComponent(hash.slice(1))}catch{return}
-    const target=document.getElementById(id);if(target&&target.classList.contains('post-entry')){document.querySelectorAll('.post-entry[open]').forEach(other=>{if(other!==target)other.open=false});target.open=true}
+    const target=document.getElementById(id);if(target&&target.classList.contains('post-entry')){document.querySelectorAll('.post-entry[open]').forEach(other=>{if(other!==target)other.open=false});target.open=true;requestAnimationFrame(()=>target.scrollIntoView({block:'start',behavior:'auto'}))}
   }
 
   function selectFeatured(items){
